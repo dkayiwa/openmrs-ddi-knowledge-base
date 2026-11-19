@@ -94,6 +94,19 @@ class QueryKbTest(unittest.TestCase):
         self.assertEqual(sorted(d["name"] for d in self.kb.resolve("Bactrim")), ["Sulfamethoxazole", "Trimethoprim"])
         self.assertEqual([r["severity"] for r in self.kb.pair("sulfamethoxazole", "warfarin")], ["Major"])
 
+    def test_omeprazole_is_its_own_substance_and_esomeprazoles_brand_and_concepts_reach_only_esomeprazole(self):
+        # curation.json 'mismatch': DDInter1340 Omeprazole (DB00338) had been matched to esomeprazole, so it carried
+        # esomeprazole's ATC code, its brands Nexium and Vimovo, and its CIEL concepts, and a Nexium order was named
+        # omeprazole in openmrs-module-chartsearchai.
+        ome = self.kb.resolve_one("id:DDInter1340")
+        self.assertEqual((ome["rxcui"], ome["rxnorm_name"], ome["atc"]), ("7646", "omeprazole", ["A02BC01"]))
+        self.assertIn("Prilosec", ome["brand_names"])
+        self.assertNotIn("Nexium", ome["brand_names"])
+        self.assertIn("Omeprazole", [c["name"] for c in ome["ciel"]])
+        self.assertNotIn("Esomeprazole", [c["name"] for c in ome["ciel"]])
+        self.assertEqual([d["name"] for d in self.kb.resolve("Nexium")], ["Esomeprazole"])
+        self.assertEqual([d["name"] for d in self.kb.resolve("Prilosec")], ["Omeprazole"])
+
     def test_clinical_abbreviations_resolve_to_their_own_substance(self):
         # TDF, 3TC, INH: as clinicians write them. Each resolves to the rows of the RxCUI it is listed under and to
         # nothing else, and the abbreviations left out on purpose resolve to nothing.
